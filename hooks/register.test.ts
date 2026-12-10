@@ -30,3 +30,27 @@ test('Chat-Schalter geht vor Projekt-Schalter, Standard ist aus', async ($, on) 
   expect(await status('aus')).toContain('hier AUS')
   expect(await status('an')).toContain('hier AN')
 })
+
+const BAND = {
+  hasSurvey: false,
+  isCollapsed: false,
+  isWorking: false,
+  maxRows: 3,
+  bodyColumns: 80,
+  scroll: { offset: 0, bodyRows: 3, contentRows: 1 },
+  view: {},
+}
+
+test('Leiste über dem Eingabefeld schaltet den Chat ein', async ($, on) => {
+  on('session.id', () => ({ value: 'chat-2' }))
+  on('session.cwd', () => ({ value: 'C:\\Projekt' }))
+  const store = new Map<string, unknown>()
+  on('store.get', (_, e) => ({ value: store.get(e.key) }))
+  on('store.set', (_, e) => (store.set(e.key, e.value), { value: undefined }))
+
+  const ui = await $.ui.mount({ plugin: 'vorlesen', surface: 'desktop', component: 'AbovePrompt', props: BAND })
+  expect((await ui.find({ key: 'chat' }))?.type).toEqual('Button')
+  await ui.press({ key: 'chat' })
+  expect(store.get('chat:chat-2')).toEqual(true)
+  await ui.unmount()
+})

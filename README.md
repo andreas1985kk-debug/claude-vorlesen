@@ -61,11 +61,14 @@ Ein installierter Mod lädt in jeder **neuen** Sitzung. Danach steht er in der P
 
 ### Schritt 4: Einschalten
 
-Das Vorlesen ist standardmäßig **aus**. Im Chat eintippen:
+Das Vorlesen ist standardmäßig **aus**. Über dem Eingabefeld steht eine kleine Leiste:
 
-```
-/vorlesen an
-```
+`🔇 Vorlesen aus  [Einschalten]  [Projekt: aus]`
+
+- **Einschalten / Ausschalten** – nur für diesen Chat
+- **Projekt: an / aus** – für alle Chats in diesem Ordner
+
+Oder im Chat eintippen: `/vorlesen an`
 
 ### Entfernen
 
@@ -75,7 +78,7 @@ claude plugin uninstall vorlesen
 
 ## Benutzen
 
-Standardmäßig ist das Vorlesen **aus**.
+Standardmäßig ist das Vorlesen **aus**. Schalten geht über die Leiste über dem Eingabefeld oder per Befehl:
 
 - `/vorlesen an` / `/vorlesen aus` – nur dieser Chat
 - `/vorlesen projekt an` / `/vorlesen projekt aus` – alle Chats in diesem Projektordner

@@ -1,1 +1,10 @@
-{ "name": "vorlesen", "version": "0.2.0", "description": "Liest Claudes Antworten, Fragen und Erlaubnis-Anfragen mit einer Microsoft-Edge-Stimme vor", "author": { "name": "andreas1985kk-debug" }, "license": "MIT" }
+{
+  "name": "vorlesen",
+  "version": "0.3.0",
+  "description": "Liest Claudes Antworten, Fragen und Erlaubnis-Anfragen mit einer Microsoft-Edge-Stimme vor",
+  "author": {
+    "name": "andreas1985kk-debug"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

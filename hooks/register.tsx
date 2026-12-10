@@ -1,4 +1,10 @@
+import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
+
+import type { Switches } from '../types'
+
+// Was die Leiste über dem Eingabefeld zeigt; wird bei jedem Umschalten neu gesetzt.
+const switches = atom({ plugin: 'vorlesen', key: 'switches' } as const, { now: false, chat: null, projekt: false })
 
 const VOICE = 'de-DE-KatjaNeural'
 // Edge-Stimme (kostenlos, braucht Internet); ohne Internet die Windows-Stimme.
@@ -47,6 +53,22 @@ export function parseArgs(args: string): { scope: 'chat' | 'projekt'; on?: boole
   return { scope, on: word === 'an' ? true : word === 'aus' ? false : undefined }
 }
 
+async function setSwitch($: EngineInterface, scope: 'chat' | 'projekt', want: boolean): Promise<void> {
+  await $.store.set(scope === 'chat' ? `chat:${await $.session.id()}` : await projectKey($), want)
+  await refresh($)
+}
+
+async function refresh($: EngineInterface): Promise<Switches> {
+  const chat = await $.store.get(`chat:${await $.session.id()}`)
+  const now: Switches = {
+    now: await isOn($),
+    chat: typeof chat === 'boolean' ? chat : null,
+    projekt: (await $.store.get(await projectKey($))) === true,
+  }
+  await update($, switches, () => now)
+  return now
+}
+
 async function speak($: EngineInterface, text: string): Promise<void> {
   if (!text || !(await isOn($))) return
   lastSpokeAt = Date.now()
@@ -59,22 +81,34 @@ async function speak($: EngineInterface, text: string): Promise<void> {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    await refresh($)
     await $.command.register({ name: 'vorlesen', description: 'Vorlesen an/aus: /vorlesen an|aus (Chat), /vorlesen projekt an|aus (Projekt)' })
     return next(e)
   })
 
   on('command.run', { command: 'vorlesen' }, async ($, e) => {
     const { scope, on: want } = parseArgs(e.args)
-    const key = scope === 'chat' ? `chat:${await $.session.id()}` : await projectKey($)
-    if (want !== undefined) await $.store.set(key, want)
-    const chat = await $.store.get(`chat:${await $.session.id()}`)
-    const projekt = (await $.store.get(await projectKey($))) === true
-    const now = await isOn($)
+    if (want !== undefined) await setSwitch($, scope, want)
+    const { now, chat, projekt } = await refresh($)
     return {
       text:
-        `Vorlesen ist hier ${now ? 'AN' : 'AUS'} (Chat: ${typeof chat === 'boolean' ? (chat ? 'an' : 'aus') : 'wie Projekt'}, Projekt: ${projekt ? 'an' : 'aus'}).\n` +
+        `Vorlesen ist hier ${now ? 'AN' : 'AUS'} (Chat: ${chat === null ? 'wie Projekt' : chat ? 'an' : 'aus'}, Projekt: ${projekt ? 'an' : 'aus'}).\n` +
         '/vorlesen an|aus = dieser Chat, /vorlesen projekt an|aus = alle Chats in diesem Ordner.',
     }
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey) return next(e)
+    const { now, projekt } = await read($, switches)
+    const { Box, Button, Text } = $.ui.resolve(e)
+    return (
+      <Box>
+        <Text dimColor>{now ? '🔊 Vorlesen an ' : '🔇 Vorlesen aus '}</Text>
+        <Button key="chat" label={now ? 'Ausschalten' : 'Einschalten'} onPress={() => setSwitch($, 'chat', !now)} />
+        <Text> </Text>
+        <Button key="projekt" label={projekt ? 'Projekt: an' : 'Projekt: aus'} onPress={() => setSwitch($, 'projekt', !projekt)} />
+      </Box>
+    )
   })
 
   on('turn.complete', async ($, e, next) => {
