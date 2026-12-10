@@ -1,0 +1,5 @@
+{
+  "name": "claude-vorlesen",
+  "owner": { "name": "andreas1985kk-debug" },
+  "plugins": [{ "name": "vorlesen", "source": "./" }]
+}
