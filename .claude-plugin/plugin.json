@@ -1,6 +1,6 @@
 {
   "name": "vorlesen",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Liest Claudes Antworten, Fragen und Erlaubnis-Anfragen mit einer Microsoft-Edge-Stimme vor",
   "author": {
     "name": "andreas1985kk-debug"

@@ -14,8 +14,14 @@ $t=[Console]::In.ReadToEnd(); $d="$env:TEMP\\claude-vorlesen-$([guid]::NewGuid()
 [IO.File]::WriteAllText($txt,$t)
 $e=(Get-Command edge-tts -EA 0).Source; if(-not $e){$e="$env:USERPROFILE\\.local\\bin\\edge-tts.exe"}
 & $e --voice ${VOICE} --file $txt --write-media $mp3 2>$null
-if($LASTEXITCODE -eq 0){Add-Type -AssemblyName PresentationCore; $p=New-Object System.Windows.Media.MediaPlayer; $p.Open([uri]$mp3); $p.Play(); $i=0; while(-not $p.NaturalDuration.HasTimeSpan -and $i -lt 50){Start-Sleep -m 100; $i++}; if($p.NaturalDuration.HasTimeSpan){Start-Sleep -m ([int]$p.NaturalDuration.TimeSpan.TotalMilliseconds+300)}; $p.Close()}
+$ok=$LASTEXITCODE -eq 0
+# Sperre über alle Chats: nur eine Ansage zur Zeit, die anderen warten (höchstens 5 Minuten).
+$m=New-Object Threading.Mutex($false,'Local\\claude-vorlesen')
+try{$got=$m.WaitOne(300000)}catch{$got=$true}
+if($got){try{
+if($ok){Add-Type -AssemblyName PresentationCore; $p=New-Object System.Windows.Media.MediaPlayer; $p.Open([uri]$mp3); $p.Play(); $i=0; while(-not $p.NaturalDuration.HasTimeSpan -and $i -lt 50){Start-Sleep -m 100; $i++}; if($p.NaturalDuration.HasTimeSpan){Start-Sleep -m ([int]$p.NaturalDuration.TimeSpan.TotalMilliseconds+300)}; $p.Close()}
 else{Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak($t)}
+}finally{$m.ReleaseMutex()}}
 Remove-Item $txt,$mp3 -EA 0
 `
 
@@ -75,7 +81,7 @@ async function speak($: EngineInterface, text: string): Promise<void> {
   // Erneut prüfen, falls in der Warteschlange inzwischen ausgeschaltet wurde.
   // Nacheinander sprechen, nicht durcheinander.
   queue = queue
-    .then(async () => (await isOn($)) && $.process.run(['powershell', '-NoProfile', '-Command', SPEAK_PS], { stdin: text, timeoutMs: 180_000 }))
+    .then(async () => (await isOn($)) && $.process.run(['powershell', '-NoProfile', '-Command', SPEAK_PS], { stdin: text, timeoutMs: 420_000 }))
     .catch(err => $.ui.log(`vorlesen: ${String(err)}`, { to: 'debug' }))
 }
 

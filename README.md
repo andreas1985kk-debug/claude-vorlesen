@@ -90,4 +90,5 @@ Der Chat-Schalter hat Vorrang vor dem Projekt-Schalter. Ein Chat in einem eigene
 
 - **Datenschutz:** Der vorgelesene Text (der letzte Absatz von Claudes Antwort) wird zur Umwandlung in Sprache an Microsoft gesendet. In Projekten mit vertraulichen Daten besser aus lassen.
 - edge-tts nutzt den inoffiziellen Vorlese-Dienst von Microsoft Edge. Fällt der weg oder fehlt Internet, spricht automatisch die eingebaute Windows-Stimme.
+- Sind mehrere Chats gleichzeitig fertig, wird nacheinander vorgelesen, nie durcheinander.
 - Läuft nur unter Windows.
