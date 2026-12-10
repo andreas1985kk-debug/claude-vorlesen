@@ -3,11 +3,14 @@ import type { EngineInterface, Register } from 'claude-code'
 const VOICE = 'de-DE-KatjaNeural'
 // Edge-Stimme (kostenlos, braucht Internet); ohne Internet die Windows-Stimme.
 const SPEAK_PS = `
-$t=[Console]::In.ReadToEnd(); $d=$env:TEMP; $txt="$d\\claude-vorlesen.txt"; $mp3="$d\\claude-vorlesen.mp3"
+[Console]::InputEncoding=[Text.Encoding]::UTF8
+$t=[Console]::In.ReadToEnd(); $d="$env:TEMP\\claude-vorlesen-$([guid]::NewGuid())"; $txt="$d.txt"; $mp3="$d.mp3"
 [IO.File]::WriteAllText($txt,$t)
-& "$env:USERPROFILE\\.local\\bin\\edge-tts.exe" --voice ${VOICE} --file $txt --write-media $mp3 2>$null
+$e=(Get-Command edge-tts -EA 0).Source; if(-not $e){$e="$env:USERPROFILE\\.local\\bin\\edge-tts.exe"}
+& $e --voice ${VOICE} --file $txt --write-media $mp3 2>$null
 if($LASTEXITCODE -eq 0){Add-Type -AssemblyName PresentationCore; $p=New-Object System.Windows.Media.MediaPlayer; $p.Open([uri]$mp3); $p.Play(); $i=0; while(-not $p.NaturalDuration.HasTimeSpan -and $i -lt 50){Start-Sleep -m 100; $i++}; if($p.NaturalDuration.HasTimeSpan){Start-Sleep -m ([int]$p.NaturalDuration.TimeSpan.TotalMilliseconds+300)}; $p.Close()}
 else{Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak($t)}
+Remove-Item $txt,$mp3 -EA 0
 `
 
 // Markdown raus, letzter Absatz (dort steht meist die Frage), höchstens 400 Zeichen.
@@ -24,12 +27,17 @@ export function lastParagraph(md: string): string {
 let queue: Promise<unknown> = Promise.resolve()
 let lastSpokeAt = 0
 
+// Kleinschreibung: C:\\x und c:\\x sind derselbe Ordner. Ein Worktree zählt als eigenes Projekt.
+async function projectKey($: EngineInterface): Promise<string> {
+  return `projekt:${(await $.session.cwd()).toLowerCase()}`
+}
+
 // Chat-Schalter schlägt Projekt-Schalter; ohne beides: aus.
 // shortcut: Chat-Schalter bleiben gespeichert (je ein paar Bytes), damit ein fortgesetzter Chat sie behält.
 async function isOn($: EngineInterface): Promise<boolean> {
   const chat = await $.store.get(`chat:${await $.session.id()}`)
   if (typeof chat === 'boolean') return chat
-  return (await $.store.get(`projekt:${await $.session.cwd()}`)) === true
+  return (await $.store.get(await projectKey($))) === true
 }
 
 export function parseArgs(args: string): { scope: 'chat' | 'projekt'; on?: boolean } {
@@ -42,9 +50,10 @@ export function parseArgs(args: string): { scope: 'chat' | 'projekt'; on?: boole
 async function speak($: EngineInterface, text: string): Promise<void> {
   if (!text || !(await isOn($))) return
   lastSpokeAt = Date.now()
+  // Erneut prüfen, falls in der Warteschlange inzwischen ausgeschaltet wurde.
   // Nacheinander sprechen, nicht durcheinander.
   queue = queue
-    .then(() => $.process.run(['powershell', '-NoProfile', '-Command', SPEAK_PS], { stdin: text, timeoutMs: 180_000 }))
+    .then(async () => (await isOn($)) && $.process.run(['powershell', '-NoProfile', '-Command', SPEAK_PS], { stdin: text, timeoutMs: 180_000 }))
     .catch(err => $.ui.log(`vorlesen: ${String(err)}`, { to: 'debug' }))
 }
 
@@ -56,10 +65,10 @@ export const register: Register = on => {
 
   on('command.run', { command: 'vorlesen' }, async ($, e) => {
     const { scope, on: want } = parseArgs(e.args)
-    const key = scope === 'chat' ? `chat:${await $.session.id()}` : `projekt:${await $.session.cwd()}`
+    const key = scope === 'chat' ? `chat:${await $.session.id()}` : await projectKey($)
     if (want !== undefined) await $.store.set(key, want)
     const chat = await $.store.get(`chat:${await $.session.id()}`)
-    const projekt = (await $.store.get(`projekt:${await $.session.cwd()}`)) === true
+    const projekt = (await $.store.get(await projectKey($))) === true
     const now = await isOn($)
     return {
       text:

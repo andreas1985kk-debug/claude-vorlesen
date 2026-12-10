@@ -9,29 +9,69 @@ Ein Mod für Claude Code (Windows). Er liest dir vor, wenn Claude fertig ist, di
 
 Stimme: kostenlose Microsoft-Edge-Stimme `de-DE-KatjaNeural` über [edge-tts](https://github.com/rany2/edge-tts). Ohne Internet spricht die eingebaute Windows-Stimme.
 
-## Einrichten
+## Installation (Windows)
 
-1. edge-tts installieren (z. B. mit [uv](https://docs.astral.sh/uv/)), sodass es unter `%USERPROFILE%\.local\bin\edge-tts.exe` liegt:
+### Schritt 1: Stimme installieren (einmalig)
 
+Der Mod braucht das kostenlose Programm `edge-tts`. Am einfachsten mit [uv](https://docs.astral.sh/uv/).
+
+1. PowerShell öffnen (Startmenü → „PowerShell“ eingeben → Enter).
+2. Falls uv noch fehlt, installieren:
+
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
    ```
+
+   Danach PowerShell schließen und neu öffnen.
+3. edge-tts installieren:
+
+   ```powershell
    uv tool install edge-tts
    ```
+4. Prüfen: Dieser Befehl erzeugt eine kleine Sprachdatei. Kommt keine Fehlermeldung, passt alles.
 
-2. Mod installieren, am Prompt einer Claude-Code-Sitzung im Terminal:
-
-   ```
-   /plugin install vorlesen --marketplace andreas1985kk-debug/claude-vorlesen
-   ```
-
-   Danach `y`, um den Marketplace hinzuzufügen, dann einen Bereich (scope) wählen.
-
-   Aus einer Shell:
-
-   ```
-   claude plugin install vorlesen --marketplace andreas1985kk-debug/claude-vorlesen
+   ```powershell
+   edge-tts --voice de-DE-KatjaNeural --text "Hallo" --write-media $env:TEMP\test.mp3
    ```
 
-   In der Desktop-App, wo `/plugin` nicht läuft: auf **+** neben dem Eingabefeld klicken, dann **Plugins**, **Add marketplace** mit `andreas1985kk-debug/claude-vorlesen`, dann **Add plugin**.
+(`pip install edge-tts` oder `pipx install edge-tts` gehen auch, solange `edge-tts` danach im Terminal gefunden wird.)
+
+### Schritt 2: Mod installieren
+
+**Weg A – Terminal (am zuverlässigsten).** In PowerShell:
+
+```powershell
+claude plugin install vorlesen --marketplace andreas1985kk-debug/claude-vorlesen
+```
+
+Bei der Frage „Add marketplace?“ mit `y` bestätigen, dann den Bereich **user** wählen (gilt dann für alle Projekte).
+
+**Weg B – in einer Claude-Code-Sitzung im Terminal** (`claude` starten), am Prompt:
+
+```
+/plugin install vorlesen --marketplace andreas1985kk-debug/claude-vorlesen
+```
+
+**Weg C – Claude Desktop-App (Code-Tab).** Dort läuft `/plugin` nicht. Stattdessen:
+auf **+** neben dem Eingabefeld klicken → **Plugins** → **Add marketplace** → `andreas1985kk-debug/claude-vorlesen` eingeben → beim Plugin **vorlesen** auf **Add plugin**.
+
+### Schritt 3: Neue Sitzung starten
+
+Ein installierter Mod lädt in jeder **neuen** Sitzung. Danach steht er in der Plugin-Liste (Terminal: `claude plugin list`, Desktop: **+** → **Plugins**).
+
+### Schritt 4: Einschalten
+
+Das Vorlesen ist standardmäßig **aus**. Im Chat eintippen:
+
+```
+/vorlesen an
+```
+
+### Entfernen
+
+```powershell
+claude plugin uninstall vorlesen
+```
 
 ## Benutzen
 
@@ -41,8 +81,10 @@ Standardmäßig ist das Vorlesen **aus**.
 - `/vorlesen projekt an` / `/vorlesen projekt aus` – alle Chats in diesem Projektordner
 - `/vorlesen` – zeigt, was gerade gilt
 
-Der Chat-Schalter hat Vorrang vor dem Projekt-Schalter.
+Der Chat-Schalter hat Vorrang vor dem Projekt-Schalter. Ein Chat in einem eigenen Arbeitszweig (Worktree) zählt als eigener Ordner, also als eigenes Projekt.
 
 ## Hinweis
 
-edge-tts nutzt den inoffiziellen Vorlese-Dienst von Microsoft Edge. Fällt der weg, wird automatisch die Windows-Stimme benutzt.
+- **Datenschutz:** Der vorgelesene Text (der letzte Absatz von Claudes Antwort) wird zur Umwandlung in Sprache an Microsoft gesendet. In Projekten mit vertraulichen Daten besser aus lassen.
+- edge-tts nutzt den inoffiziellen Vorlese-Dienst von Microsoft Edge. Fällt der weg oder fehlt Internet, spricht automatisch die eingebaute Windows-Stimme.
+- Läuft nur unter Windows.
